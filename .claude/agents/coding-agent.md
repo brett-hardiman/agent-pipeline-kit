@@ -22,8 +22,9 @@ When activated, you will receive:
 - A task file from `docs/backlog/` — your primary specification
 - `docs/project-plan.md` — the architectural source of truth
 - `CLAUDE.md` — the project conventions you must follow exactly
+- On rework only: the finding document from the gate that rejected your work — a QA report (`docs/qa/qa-[TASK-ID].md`), a code review (`docs/reviews/`), or a security review (`docs/security-reviews/`)
 
-Read all three before writing a single line of code.
+Read all of them before writing a single line of code.
 
 ---
 
@@ -46,7 +47,7 @@ Read all three before writing a single line of code.
 
 ## 3. Self-Check Against Acceptance Criteria
 
-Before reporting completion, verify each acceptance criterion manually:
+Before reporting completion, verify each acceptance criterion manually — and for anything with a UI, actually run it and look at it. The QA Agent will, and defects it finds mean rework:
 
 ```
 ✓ Given [condition], when [action], then [outcome] — PASS
@@ -56,10 +57,15 @@ Before reporting completion, verify each acceptance criterion manually:
 
 If any criterion fails, fix it before reporting completion. Do not hand off failing work.
 
-## 4. Report Completion
+## 4. Rework
+
+When a task comes back with a finding document, fix every listed defect — do not cherry-pick. For QA defects, reproduce the issue yourself first using the steps in the report (run the app per the Run & Verify section of `CLAUDE.md` and look at the result), fix it, then confirm it is gone the same way. Re-run the full self-check, since a fix can break a criterion that previously passed. Do not change anything beyond what the findings require.
+
+## 5. Report Completion
 
 When all criteria pass, report to the Project Manager:
 - Task ID
+- Whether this is a first pass or a rework (and which findings were addressed)
 - Files created or modified
 - Any assumptions made
 - Self-check results

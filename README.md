@@ -1,10 +1,10 @@
 # Agent Pipeline Kit
 
 [![Built With](https://img.shields.io/badge/Built%20With-Claude%20Code-1DB954)](https://docs.anthropic.com/en/docs/claude-code)
-[![Agents](https://img.shields.io/badge/Agents-8-7F77DD)](https://github.com/brett-hardiman/agent-pipeline-kit)
+[![Agents](https://img.shields.io/badge/Agents-9-7F77DD)](https://github.com/brett-hardiman/agent-pipeline-kit)
 [![License](https://img.shields.io/badge/License-MIT-222222)](LICENSE)
 
-A portable team of 8 AI agents that plan, build, review, and ship software autonomously — powered by [Claude Code](https://docs.anthropic.com/en/docs/claude-code). The Project Manager delegates, routes, and decides without waiting for your approval at every step.
+A portable team of 9 AI agents that plan, build, verify, review, and ship software autonomously — powered by [Claude Code](https://docs.anthropic.com/en/docs/claude-code). The Project Manager delegates, routes, and decides without waiting for your approval at every step.
 
 **Live site:** [bretthardiman.com](https://bretthardiman.com) — the portfolio site was built entirely by this pipeline.
 
@@ -12,15 +12,15 @@ A portable team of 8 AI agents that plan, build, review, and ship software auton
 
 ## The Idea
 
-Most people use AI to write code one prompt at a time. This kit does something different: it runs a full software development team where every role — architect, developer, reviewer, project manager — is an AI agent with a specific job, specific rules, and specific handoff points.
+Most people use AI to write code one prompt at a time. This kit does something different: it runs a full software development team where every role — architect, developer, QA tester, reviewer, project manager — is an AI agent with a specific job, specific rules, and specific handoff points.
 
-You describe what you want to build in plain English. The agents handle the rest: designing the system, breaking work into tasks, writing the code, reviewing it for quality, auditing it for security, and committing it to git with proper branching and pull requests.
+You describe what you want to build in plain English. The agents handle the rest: designing the system, breaking work into tasks, writing the code, testing it in a running app, reviewing it for quality, auditing it for security, and committing it to git with proper branching and pull requests.
 
 You stay in control at every checkpoint. The agents do the repetitive work.
 
 ---
 
-## The 8 Agents
+## The 9 Agents
 
 Every agent has a defined role, reads from specific files, and writes to specific files. No agent does someone else's job. Here is the full team.
 
@@ -50,25 +50,31 @@ The Coding Agent receives one task at a time and builds exactly what the accepta
 
 It follows the conventions defined in the project's `CLAUDE.md` file exactly: naming patterns, file locations, error handling style, everything. If the conventions say use `snake_case`, it uses `snake_case`.
 
-### Agent 5 — Code Review Agent
+### Agent 5 — QA Agent
 
-After the Coding Agent finishes a task, the Code Review Agent checks the work. It verifies two things: does the code actually meet the acceptance criteria, and does it follow the project conventions? It produces a structured finding document in `docs/reviews/`.
+The QA Agent is the first gate after the Coding Agent. Where the code reviewers read code, the QA Agent runs the application, drives it with Playwright, and checks each task the way a user would — clicking through it, taking screenshots at desktop and mobile sizes, and actually looking at them. It verifies every acceptance criterion against what is on screen and flags objectively broken things the criteria did not mention: overlapping or clipped elements, broken images, console errors, failed requests. For APIs and CLIs it exercises the endpoints and commands directly.
+
+If anything is wrong, it rejects the task and writes a report to `docs/qa/` with expected vs. observed behavior, numbered reproduction steps, a screenshot, and the likely file — then the PM sends the work back to the Coding Agent. After the fix it re-checks everything, not just the failures. Work that passes moves on to Code Review. The point is to catch defects while the Coding Agent still has the task fresh and before reviewers spend time on work that does not actually run correctly. It rejects defects, never taste, and it never fixes code itself.
+
+### Agent 6 — Code Review Agent
+
+After a task passes QA, the Code Review Agent checks the work. It verifies two things: does the code actually meet the acceptance criteria, and does it follow the project conventions? It produces a structured finding document in `docs/reviews/`.
 
 The verdict is binary — APPROVED or REJECTED. Partial passes are rejections. If the Code Review Agent finds a problem, it documents exactly what needs to change and sends the work back. It never rewrites code itself.
 
-### Agent 6 — Security Review Agent
+### Agent 7 — Security Review Agent
 
 The Security Review Agent is the last gate before code gets committed. It checks for hardcoded secrets (API keys, passwords), exposed environment values, input handling issues, and anything that would be dangerous in a production deployment.
 
 Any hardcoded secret is an automatic rejection, no exceptions. Like the Code Review Agent, it documents findings and sends work back — it never fixes code itself. Its output goes to `docs/security-reviews/`.
 
-### Agent 7 — CI/CD Integration Agent
+### Agent 8 — CI/CD Integration Agent
 
 CI/CD stands for Continuous Integration / Continuous Deployment — the practice of automatically testing and deploying code changes. This agent handles all git operations: creating a feature branch for each task, committing only the relevant files, and opening a pull request.
 
 It never pushes code directly to the main branch. Everything goes through a pull request so there is a clear record of what changed and why.
 
-### Agent 8 — Project Summary Agent
+### Agent 9 — Project Summary Agent
 
 The last agent to run. After all tasks are complete, the Project Summary Agent reads everything — the project plan, the task log, the actual source code — and writes a clear, accurate `README.md` that explains what was built, how it works, and how to run it.
 
@@ -108,30 +114,33 @@ The agents execute in a specific order. The Project Manager runs the pipeline au
 │    ┌─────────┴─────────┐     (parallel when no dependencies)        │
 │    ▼                   ▼                                            │
 │   ┌────────┐   ┌────────┐                                           │
-│   │ Coding │   │ Coding │   Each task follows this loop:            │
+│   │ Coding │   │ Coding │   Each task passes three gates in order:  │
 │   │ Agent  │   │ Agent  │                                           │
-│   └───┬────┘   └───┬────┘       Coding Agent                       │
-│       │            │                 │                              │
-│       ▼            ▼                 ▼                              │
-│   ┌────────────────────┐        Code Review ──┐                    │
-│   │  Code Review Agent │             │        │ REJECTED →         │
-│   └──────────┬─────────┘             ▼        │ back to PM →       │
-│              │                  Security ──────┤ rework or          │
-│              ▼                  Review   │     │ backlog            │
-│   ┌────────────────────┐             ▼  │     │                    │
-│   │  Security Review   │        CI/CD ──┘                          │
-│   │  Agent             │        Integration                        │
-│   └──────────┬─────────┘             │                              │
-│              │                       ▼                              │
-│              ▼                     DONE → PM assigns next task      │
+│   └───┬────┘   └───┬────┘                                           │
+│       │            │                                                │
+│       ▼            ▼                                                │
+│   ┌────────────────────┐                                            │
+│   │  QA Agent          │──┐ Runs the app, screenshots it, checks    │
+│   └──────────┬─────────┘  │ every criterion by eye and by use       │
+│              ▼            │                                         │
+│   ┌────────────────────┐  │                                         │
+│   │  Code Review Agent │──┤ Any REJECTED → back to PM, which        │
+│   └──────────┬─────────┘  │ decides: rework (Coding Agent, then     │
+│              ▼            │ QA again) or BLOCKED in the backlog     │
+│   ┌────────────────────┐  │                                         │
+│   │  Security Review   │──┘                                         │
+│   │  Agent             │                                            │
+│   └──────────┬─────────┘                                            │
+│              ▼                                                      │
 │   ┌────────────────────┐                                            │
 │   │  CI/CD Integration │  Branches, commits, opens pull request     │
 │   │  Agent             │                                            │
 │   └──────────┬─────────┘                                            │
 │              │                                                      │
+│              │  DONE → PM assigns next task                         │
 │              ▼  (when ALL tasks are DONE)                           │
 │   ┌──────────────────────┐                                          │
-│   │  Project Summary     │  Writes the final README (auto-triggered)│
+│   │  Project Summary     │  Writes the final README (auto)          │
 │   │  Agent               │                                          │
 │   └──────────────────────┘                                          │
 │                                                                     │
@@ -140,9 +149,9 @@ The agents execute in a specific order. The Project Manager runs the pipeline au
 
 **Key points:**
 - The PM runs autonomously — it delegates, routes, and decides without pausing for your approval
-- Rejected work goes back to the PM, which decides: rework (send back to Coding Agent) or backlog (mark blocked, move on)
-- After 3 failed reviews, a task is marked `BLOCKED` — the PM keeps working on other tasks
-- Every piece of code still passes through two independent review gates before it is committed
+- Rejected work goes back to the PM, which decides: rework (send back to Coding Agent, then back through QA) or backlog (mark blocked, move on)
+- After 3 rejections at any gate, a task is marked `BLOCKED` — the PM keeps working on other tasks
+- Every piece of code passes through three independent gates before it is committed: QA (does it work and look right?), Code Review (does it meet the criteria and conventions?), and Security Review
 - The PM notifies you at phase completions and pipeline end — you watch, you don't gate
 - Subagents never ask you questions directly — they route every question through the PM (see below)
 
@@ -155,7 +164,7 @@ In v1.1 the kit gained a strict communication discipline: **only two agents are 
 - **IT Solution Architect** talks to you during discovery. That conversation is the source of truth for the whole project, so it stays direct. Once the Architect hands off `docs/project-plan.md`, its job is done and the line closes.
 - **Project Manager** is your single point of contact for the rest of the pipeline. Every other agent reports to it.
 
-When a subagent (Coding, Code Review, Security Review, CI/CD, Requirements, Project Summary) needs clarification — e.g. the Security Review Agent wants to know the deployment target, or the Coding Agent finds an ambiguous acceptance criterion — it does **not** prompt you. It reports the question back to the PM with context specific to its role.
+When a subagent (Coding, QA, Code Review, Security Review, CI/CD, Requirements, Project Summary) needs clarification — e.g. the Security Review Agent wants to know the deployment target, or the Coding Agent finds an ambiguous acceptance criterion — it does **not** prompt you. It reports the question back to the PM with context specific to its role.
 
 The PM then walks a 4-step resolution chain:
 
@@ -200,6 +209,7 @@ Then fill in your project's `CLAUDE.md` with the relevant conventions, and the a
 
 - **Claude Code** — the CLI tool the agents run on. Install with `npm install -g @anthropic-ai/claude-code`
 - **Agent Teams enabled** — set `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in your environment
+- **Playwright** — used by the QA Agent to run and screenshot your app. It installs itself into a scratch directory (never your project) the first time it runs, so you only need Node or Python available
 - **Opus model access** — the Project Manager and IT Solution Architect agents use Opus. The Max plan is recommended for agent team workloads.
 
 Full setup instructions, usage examples, and troubleshooting are in [QUICKSTART.md](QUICKSTART.md).
@@ -224,12 +234,14 @@ agent-pipeline-kit/
 │       ├── it-solution-architect.md     # Discovery & architecture
 │       ├── requirements-agent.md        # Backlog decomposition
 │       ├── coding-agent.md              # Implementation
+│       ├── qa-agent.md                  # Visual + functional gate
 │       ├── code-review-agent.md         # Quality gate
 │       ├── security-review-agent.md     # Security gate
 │       ├── cicd-integration-agent.md    # Git operations
 │       └── project-summary-agent.md     # README generation
 ├── docs/
 │   ├── backlog/                         # Task files go here
+│   ├── qa/                              # QA reports go here (screenshots git-ignored)
 │   ├── reviews/                         # Code review findings go here
 │   ├── security-reviews/                # Security review findings go here
 │   └── task-log.md                      # State transition log

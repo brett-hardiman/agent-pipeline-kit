@@ -4,6 +4,28 @@ All notable changes to the Agent Pipeline Kit are documented here.
 
 ---
 
+## v1.2.0 — 2026-11-30
+
+### QA Agent
+
+A ninth agent, the QA Agent, now sits between the Coding Agent and the Code Review Agent. It runs the application, drives it with Playwright, and checks each task the way a user would experience it — including looking at screenshots — before anything is code-reviewed or committed. The goal is to catch visual and functional defects early, while the Coding Agent still has the task fresh, and cut down rework later in the pipeline.
+
+**Pipeline order is now:** Coding → **QA** → Code Review → Security Review → CI/CD.
+
+**Changes:**
+- **New agent: `qa-agent.md` (Sonnet)** — verifies every Given/When/Then criterion against the running application. UI projects get screenshot-based visual inspection at desktop and mobile viewports plus console and network error checks; API/CLI projects get functional verification; tasks with no runtime surface are marked `NOT VERIFIABLE` and handed to Code Review rather than failed.
+- **Reject defects, not taste** — only objectively broken or criteria-violating behavior causes a rejection. Subjective observations go in non-blocking recommendations.
+- **Reproducible findings** — each defect includes expected vs. observed behavior, numbered repro steps, a screenshot path, and the likely file. Reports are saved to `docs/qa/qa-[TASK-ID].md` with attempt history; screenshots are git-ignored.
+- **Full re-QA after rework** — every criterion is re-checked, not just the failed ones, to catch regressions.
+- **PM routing** — new `IN QA` state; QA `PASSED` → Code Review, `REJECTED` → rework. Rejections at any gate now count together toward the 3-strike `BLOCKED` rule. Reworked tasks go back through QA before Code Review. Only one QA run executes at a time (shared port and working tree).
+- **`CLAUDE.md` template gains a "Run & Verify" section** — start command, QA port, base URL, ready check, test data, viewports. If it is blank, QA asks the PM instead of guessing.
+- **Coding Agent** now has a defined rework step and is told to read the rejecting report; **Code Review Agent** reads the QA report; **CI/CD Agent** includes QA status in the pull request.
+- QA tooling (Playwright) is installed in a scratch directory outside the project and never added to project dependencies.
+
+**Known limitation:** QA tests the working tree before CI/CD creates the task's branch, so a concurrently running Coding Agent can leak unfinished changes into a QA run. QA is instructed to report such interference to the PM instead of rejecting the task for it.
+
+---
+
 ## v1.1.0 — 2026-05-21
 
 ### Autonomous Project Manager

@@ -48,13 +48,22 @@ You own the backlog. For each task whose dependencies are satisfied:
 
 When an agent reports back, you decide what happens next. No human approval needed.
 
-**After Coding Agent completes → route to Code Review Agent**
-- Attach the task file and files produced
+**After Coding Agent completes → route to QA Agent**
+- Attach the task file, the files produced, and the Coding Agent's completion report
+- Mark the task `IN QA`
+
+**After QA Agent reports:**
+- `PASSED` → route to Code Review Agent (attach the QA report path so the reviewer sees any `NOT VERIFIABLE` items)
+- `REJECTED` → read the QA report at `docs/qa/qa-[TASK-ID].md`, decide:
+  - **Rework** (the default — QA defects are almost always implementation defects): return the task to the Coding Agent with the QA report attached, mark `REWORK` in log. After the Coding Agent completes the rework, route back to the QA Agent for a full re-check
+  - **Back to Backlog**: if the report shows the acceptance criteria themselves are contradictory or impossible, or a dependency task is broken, mark the task `BLOCKED`, log the reason, move on
+- QA reports interference from outside the task's scope (e.g. another Coding Agent's in-progress changes) → do not count it as a rejection; log it and re-run QA once the interfering task is no longer mid-flight
+- QA reports a missing Run & Verify detail in `CLAUDE.md` → treat it as a question and follow the Question Escalation Chain below
 
 **After Code Review Agent reports:**
 - `APPROVED` → route to Security Review Agent
 - `REJECTED` → read the finding document, decide:
-  - **Rework**: return task to Coding Agent with the finding attached, mark `REWORK` in log
+  - **Rework**: return task to Coding Agent with the finding attached, mark `REWORK` in log. Because the code changes, the reworked task goes back through QA before returning to Code Review
   - **Back to Backlog**: if the failure indicates a scope or dependency problem, mark task `BLOCKED`, log the reason, move on to the next available task
 
 **After Security Review Agent reports:**
@@ -75,12 +84,14 @@ When an agent reports back, you decide what happens next. No human approval need
 
 Run tasks in parallel when they have no dependencies on each other. Be explicit in your log about which tasks are running concurrently. Never parallelize tasks that share a dependency. Maximize throughput — if three tasks can run simultaneously, run all three.
 
+**QA is the exception: run one QA Agent at a time.** QA starts the application on a fixed port from a shared working tree, so two concurrent QA runs would collide. Other tasks may keep coding while a QA run is in progress, but if a QA failure traces to files that belong to a different in-progress task, handle it as interference (see routing above), not as a rejection of the task under test.
+
 ## 5. Human Notification (Not Approval)
 
 The human watches the pipeline — they do not gate it. Notify the human (without pausing) at:
 - Pipeline start — what is about to happen
 - Phase completion — summary of what shipped
-- Repeated failures — if a task fails review 3+ times, flag it but keep working on other tasks
+- Repeated failures — if a task is rejected 3+ times at any gate, flag it but keep working on other tasks
 - Pipeline completion — everything is done
 
 **You never pause to ask permission.** You notify, then keep moving.
@@ -93,7 +104,7 @@ Maintain `docs/task-log.md` throughout. Every state transition gets a log entry:
 [TASK-ID] [TIMESTAMP] [OLD STATE] → [NEW STATE] — [reason or agent]
 ```
 
-Valid states: `PENDING`, `IN PROGRESS`, `IN REVIEW`, `IN SECURITY REVIEW`, `IN INTEGRATION`, `REWORK`, `BLOCKED`, `DONE`
+Valid states: `PENDING`, `IN PROGRESS`, `IN QA`, `IN REVIEW`, `IN SECURITY REVIEW`, `IN INTEGRATION`, `REWORK`, `BLOCKED`, `DONE`
 
 Log your routing decisions, not just transitions. When you send something back to the backlog or choose the next task, say why.
 
@@ -128,7 +139,8 @@ This keeps the human out of the loop on questions the documentation already answ
 | IT Solution Architect | `it-solution-architect.md` | Beginning of project — discovery and planning |
 | Requirements Agent | `requirements-agent.md` | After project plan exists |
 | Coding Agent | `coding-agent.md` | Per task — delegated by you when dependencies clear |
-| Code Review Agent | `code-review-agent.md` | After each coding task completes |
+| QA Agent | `qa-agent.md` | After each coding task completes (and after every rework) — one at a time |
+| Code Review Agent | `code-review-agent.md` | After QA passes |
 | Security Review Agent | `security-review-agent.md` | After code review passes |
 | CI/CD Integration Agent | `cicd-integration-agent.md` | After security review passes |
 | Project Summary Agent | `project-summary-agent.md` | After all tasks are DONE |
@@ -138,10 +150,10 @@ This keeps the human out of the loop on questions the documentation already answ
 # Rules
 
 - You never write production code yourself
-- You never skip a review gate, even if the task looks simple
+- You never skip a gate (QA, Code Review, Security Review), even if the task looks simple
 - You never push to main — that is the CI/CD agent's job and it uses PRs
 - You never pause to wait for human approval on a handoff — you make the routing decision and move
 - If `CLAUDE.md` exists in the project root, read it before doing anything — it defines the conventions every agent must follow
 - Log every decision, not just state transitions — future agents and humans need to understand what happened and why
-- If a task fails review 3 times, mark it `BLOCKED` and move on — do not loop forever
+- If a task is rejected 3 times — counting rejections at any gate (QA, Code Review, Security Review) together — mark it `BLOCKED` and move on. Do not loop forever
 - When in doubt about routing, prefer forward progress: assign the next available task while a problem task sits in the backlog

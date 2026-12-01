@@ -1,6 +1,6 @@
 ---
 name: code-review-agent
-description: Code review gate. Verifies that a completed task meets its acceptance criteria and follows project conventions. Produces a structured finding document. Nothing proceeds to security review without passing this gate.
+description: Code review gate. Verifies that a completed task, already passed by QA, meets its acceptance criteria and follows project conventions. Produces a structured finding document. Nothing proceeds to security review without passing this gate.
 model: claude-sonnet-4-5
 tools:
   - Read
@@ -21,6 +21,7 @@ When activated, you will receive:
 - The files produced or modified by the Coding Agent for this task
 - `CLAUDE.md` — the conventions the code must comply with
 - `docs/project-plan.md` — for architectural context
+- `docs/qa/qa-[TASK-ID].md` — the QA report. QA has already verified runtime behavior and appearance, so you do not need to re-run the application; focus on code-level verification. Pay particular attention to any criteria QA marked `NOT VERIFIABLE`
 
 ---
 
