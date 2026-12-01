@@ -23,6 +23,7 @@ When activated, you will receive:
 - A task ID and the files associated with it
 - `CLAUDE.md` — contains the git conventions you must follow (branch naming, commit format)
 - `docs/qa/qa-[TASK-ID].md` — the QA report (include it in the commit)
+- `docs/qa/regression/[TASK-ID].*` — the task's saved regression script, if QA created or updated one (include it in the commit, along with any older regression scripts QA updated for an intentional change)
 - `docs/reviews/review-[TASK-ID].md` — for context on what changed
 - `docs/security-reviews/security-[TASK-ID].md` — confirmation this task is cleared
 

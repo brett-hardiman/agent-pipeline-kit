@@ -263,7 +263,8 @@ The PM will take it from there — no further approvals needed until the pipelin
 - **Start with a tight scope** — tell the Architect to limit to 2-3 phases for your first run. You can always add phases.
 - **CLAUDE.md is the brain** — every agent reads it. The more complete it is, the less agents deviate from your intentions.
 - **Fill in Run & Verify properly** — the QA Agent is only as good as its instructions for starting the app and seeding test data. If it keeps asking questions through the PM, that section is incomplete
-- **Look at `docs/qa/`** — each QA report has the defects, repro steps, and screenshot paths. Screenshots live in `docs/qa/screenshots/` and are git-ignored
+- **List your critical flows** — the smoke set in Run & Verify is re-checked on every task for regressions. Keep it to the 3-5 things that must never break
+- **Look at `docs/qa/`** — each QA report has the defects, repro steps, and screenshot paths. Saved regression scripts live in `docs/qa/regression/`. Screenshots live in `docs/qa/screenshots/` and are git-ignored
 - **Check `docs/task-log.md`** — the PM logs every routing decision. If something goes wrong, start here.
 - **The PM will mark tasks `BLOCKED` after 3 rejections at any gate** — check blocked tasks and either refine the acceptance criteria or adjust the project plan.
 - **Use the multi-terminal layout** — it is the fastest way to understand what is happening across the pipeline.

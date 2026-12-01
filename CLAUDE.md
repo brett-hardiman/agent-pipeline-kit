@@ -74,6 +74,7 @@
 - **Base URL:** [e.g. `http://localhost:4173`]
 - **Ready check:** [URL or output that means the app is up — e.g. `GET /health` returns 200]
 - **Test data / test accounts:** [Seed command, fixture files, or test credentials. Test values only — never real secrets]
+- **Critical flows (smoke set):** [3-5 user journeys or endpoints that must never break — e.g. "home page loads", "log in", "GET /health returns 200". QA re-checks these on every task as part of regression testing]
 - **Viewports:** [UI projects only — default is desktop 1280x800 and mobile 375x812]
 - **Visual verification:** [Yes for anything with a browser UI / No for APIs, CLIs, and data pipelines]
 - **Functional checks for non-UI projects:** [e.g. `curl` examples for each endpoint, or CLI commands with expected output]

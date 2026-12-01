@@ -54,7 +54,7 @@ It follows the conventions defined in the project's `CLAUDE.md` file exactly: na
 
 The QA Agent is the first gate after the Coding Agent. Where the code reviewers read code, the QA Agent runs the application, drives it with Playwright, and checks each task the way a user would — clicking through it, taking screenshots at desktop and mobile sizes, and actually looking at them. It verifies every acceptance criterion against what is on screen and flags objectively broken things the criteria did not mention: overlapping or clipped elements, broken images, console errors, failed requests. For APIs and CLIs it exercises the endpoints and commands directly.
 
-If anything is wrong, it rejects the task and writes a report to `docs/qa/` with expected vs. observed behavior, numbered reproduction steps, a screenshot, and the likely file — then the PM sends the work back to the Coding Agent. After the fix it re-checks everything, not just the failures. Work that passes moves on to Code Review. The point is to catch defects while the Coding Agent still has the task fresh and before reviewers spend time on work that does not actually run correctly. It rejects defects, never taste, and it never fixes code itself.
+If anything is wrong, it rejects the task and writes a report to `docs/qa/` with expected vs. observed behavior, numbered reproduction steps, a screenshot, and the likely file — then the PM sends the work back to the Coding Agent. After the fix it re-checks everything, not just the failures. QA also does regression testing: every task that passes leaves behind a saved Playwright script in `docs/qa/regression/`, and each new task is checked against related earlier work and the project's critical flows to make sure nothing already built has broken. The PM requests a full regression run at the end of each phase and before the final summary. Work that passes moves on to Code Review. The point is to catch defects while the Coding Agent still has the task fresh and before reviewers spend time on work that does not actually run correctly. It rejects defects, never taste, and it never fixes code itself.
 
 ### Agent 6 — Code Review Agent
 
@@ -241,7 +241,7 @@ agent-pipeline-kit/
 │       └── project-summary-agent.md     # README generation
 ├── docs/
 │   ├── backlog/                         # Task files go here
-│   ├── qa/                              # QA reports go here (screenshots git-ignored)
+│   ├── qa/                              # QA reports + regression scripts (screenshots git-ignored)
 │   ├── reviews/                         # Code review findings go here
 │   ├── security-reviews/                # Security review findings go here
 │   └── task-log.md                      # State transition log
