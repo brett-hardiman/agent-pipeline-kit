@@ -1,6 +1,6 @@
 # Agent Pipeline Kit — Quick Start
 
-A portable 8-agent Claude Code pipeline for any software project. Drop this kit into a new repo, fill in `CLAUDE.md`, and point the IT Solution Architect at what you want to build. The Project Manager runs autonomously — no handoff approvals needed.
+A portable 9-agent Claude Code pipeline for any software project. Drop this kit into a new repo, fill in `CLAUDE.md`, and point the IT Solution Architect at what you want to build. The Project Manager runs autonomously — no handoff approvals needed.
 
 ---
 
@@ -14,12 +14,14 @@ agent-pipeline-kit/
 │       ├── it-solution-architect.md   # Discovery & architecture planning
 │       ├── requirements-agent.md      # Backlog decomposition & task files
 │       ├── coding-agent.md            # Implementation
+│       ├── qa-agent.md                # Visual + functional gate (Playwright)
 │       ├── code-review-agent.md       # Quality gate
 │       ├── security-review-agent.md   # Security gate
 │       ├── cicd-integration-agent.md  # Git operations
 │       └── project-summary-agent.md   # README generation
 ├── docs/
 │   ├── backlog/                       # Requirements Agent outputs here
+│   ├── qa/                            # QA Agent reports (screenshots git-ignored)
 │   ├── reviews/                       # Code Review Agent outputs here
 │   ├── security-reviews/              # Security Review Agent outputs here
 │   └── task-log.md                    # PM tracks state + routing decisions
@@ -53,7 +55,11 @@ Or add to your Claude Code `settings.json`:
 }
 ```
 
-**3. Model access**
+**3. Node or Python (for QA)**
+
+The QA Agent drives your app with Playwright. It installs Playwright and a Chromium build into a scratch directory outside your project the first time it runs, so it needs Node (or Python) available and network access to the package registries. Nothing is added to your project's dependencies.
+
+**4. Model access**
 
 The Project Manager and IT Solution Architect use Opus. Make sure your Anthropic plan supports it. Max plan is recommended for agent team workloads.
 
@@ -78,6 +84,7 @@ Open `CLAUDE.md` and complete every section:
 - Project overview and type
 - Tech stack
 - Code conventions (naming, error handling, etc.)
+- **Run & Verify** — how to start the app, the QA port and base URL, how to tell it is ready, and any test data. The QA Agent cannot check your work without this
 - Anything that is explicitly out of scope for v1
 
 The more specific you are, the less the agents guess. Guessing produces rework.
@@ -107,8 +114,8 @@ The Architect will ask you questions. Answer them. Push back if it suggests some
 Once the Architect saves `docs/project-plan.md`, it reports to the Project Manager. The PM spawns the Requirements Agent, receives the backlog, and **immediately begins delegating tasks to agents**. No approval checkpoint — the PM runs the pipeline autonomously.
 
 The PM makes all routing decisions:
-- Completed task → routes through Code Review → Security Review → CI/CD
-- Rejected task → sends back to Coding Agent with findings, or marks `BLOCKED` and moves on
+- Completed task → routes through QA → Code Review → Security Review → CI/CD
+- Rejected task (at any gate) → sends back to Coding Agent with findings (reworked tasks go back through QA), or marks `BLOCKED` and moves on
 - All dependencies cleared → assigns next task immediately
 - All tasks done → runs Project Summary Agent
 
@@ -255,8 +262,11 @@ The PM will take it from there — no further approvals needed until the pipelin
 - **Monitor token usage** — run `/usage` in Claude Code periodically. Agent teams consume tokens across all active agents.
 - **Start with a tight scope** — tell the Architect to limit to 2-3 phases for your first run. You can always add phases.
 - **CLAUDE.md is the brain** — every agent reads it. The more complete it is, the less agents deviate from your intentions.
+- **Fill in Run & Verify properly** — the QA Agent is only as good as its instructions for starting the app and seeding test data. If it keeps asking questions through the PM, that section is incomplete
+- **List your critical flows** — the smoke set in Run & Verify is re-checked on every task for regressions. Keep it to the 3-5 things that must never break
+- **Look at `docs/qa/`** — each QA report has the defects, repro steps, and screenshot paths. Saved regression scripts live in `docs/qa/regression/`. Screenshots live in `docs/qa/screenshots/` and are git-ignored
 - **Check `docs/task-log.md`** — the PM logs every routing decision. If something goes wrong, start here.
-- **The PM will mark tasks `BLOCKED` after 3 failed reviews** — check blocked tasks and either refine the acceptance criteria or adjust the project plan.
+- **The PM will mark tasks `BLOCKED` after 3 rejections at any gate** — check blocked tasks and either refine the acceptance criteria or adjust the project plan.
 - **Use the multi-terminal layout** — it is the fastest way to understand what is happening across the pipeline.
 
 ---
@@ -276,12 +286,17 @@ The PM will take it from there — no further approvals needed until the pipelin
 - Reduce backlog scope — tell the Architect to cut the lowest-priority phase
 - Use `/compact` in Claude Code to compress conversation history
 
+**QA Agent can't start the app or keeps rejecting for the wrong reasons?**
+- Check the Run & Verify section of `CLAUDE.md` — start command, QA port, ready check, and test data
+- Make sure the QA port is free and different from your normal dev port
+- If Playwright fails to install, check network access to npm (or PyPI) and that Chromium can run in your environment
+
 **Agent making wrong decisions?**
 - Almost always a `CLAUDE.md` problem — add more specificity to the relevant section
 - Check that `CLAUDE.md` is in the project root, not a subdirectory
 
 **Task stuck in a loop?**
-- The PM marks tasks `BLOCKED` after 3 review failures — check the finding documents in `docs/reviews/` or `docs/security-reviews/` to understand why
+- The PM marks tasks `BLOCKED` after 3 rejections — check the finding documents in `docs/qa/`, `docs/reviews/`, or `docs/security-reviews/` to understand why
 - Refine the acceptance criteria in the task file, then change the status back to `PENDING` to let the PM pick it up again
 
 **tmux panes not showing agents?**

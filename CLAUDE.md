@@ -64,11 +64,29 @@
 
 ---
 
+## Run & Verify
+
+> The QA Agent reads this section to run your project and check each task the way a user would.
+> If it is blank, QA has to ask. The PM will route the question to you.
+
+- **Start command:** [e.g. `npm run dev` / `uvicorn app.main:app --port $PORT` / `python -m http.server $PORT`]
+- **QA port:** [A port reserved for QA runs, different from your normal dev port — e.g. 4173]
+- **Base URL:** [e.g. `http://localhost:4173`]
+- **Ready check:** [URL or output that means the app is up — e.g. `GET /health` returns 200]
+- **Test data / test accounts:** [Seed command, fixture files, or test credentials. Test values only — never real secrets]
+- **Critical flows (smoke set):** [3-5 user journeys or endpoints that must never break — e.g. "home page loads", "log in", "GET /health returns 200". QA re-checks these on every task as part of regression testing]
+- **Viewports:** [UI projects only — default is desktop 1280x800 and mobile 375x812]
+- **Visual verification:** [Yes for anything with a browser UI / No for APIs, CLIs, and data pipelines]
+- **Functional checks for non-UI projects:** [e.g. `curl` examples for each endpoint, or CLI commands with expected output]
+
+---
+
 ## Review Standards
 
+- All tasks must pass QA (runtime behavior and, for UI projects, visual verification against the acceptance criteria)
 - All tasks must pass Code Review (acceptance criteria + convention compliance)
 - All tasks must pass Security Review (no secrets, no hardcoded env values)
-- Review findings are documented in `docs/reviews/` and `docs/security-reviews/`
+- QA reports are documented in `docs/qa/`; review findings in `docs/reviews/` and `docs/security-reviews/`
 
 ---
 

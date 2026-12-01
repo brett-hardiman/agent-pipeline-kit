@@ -18,3 +18,6 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# QA screenshots (reports in docs/qa/*.md are tracked; images are not)
+docs/qa/screenshots/
